@@ -16,3 +16,4 @@ pnpm-debug.log*
 *.pyc
 .venv*/
 financial-snapshots/
+dist-cjs/

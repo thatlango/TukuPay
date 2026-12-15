@@ -153,13 +153,13 @@ export class TukuPayClient {
 
   async getPayment(id: string): Promise<Payment> {
     const result = await this.request<{ payment: Payment }>('GET', `/v1/payments/${encodeURIComponent(id)}`);
-    if (!validTransaction(result.payment,this.product,'payment')) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payment response');
+    if (!validTransaction(result.payment,this.product,'payment') || result.payment.id.toLowerCase() !== id.toLowerCase()) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payment response');
     return result.payment;
   }
 
   async refreshPayment(id: string): Promise<Payment> {
     const result = await this.request<{ payment: Payment }>('POST', `/v1/payments/${encodeURIComponent(id)}/refresh`);
-    if (!validTransaction(result.payment,this.product,'payment')) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payment response');
+    if (!validTransaction(result.payment,this.product,'payment') || result.payment.id.toLowerCase() !== id.toLowerCase()) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payment response');
     return result.payment;
   }
 
@@ -171,18 +171,18 @@ export class TukuPayClient {
   }
   async getPayout(id: string): Promise<Payout> {
     const result = await this.request<{ payout: Payout }>('GET', '/v1/payouts/' + encodeURIComponent(id));
-    if (!validTransaction(result.payout,this.product,'payout')) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payout response');
+    if (!validTransaction(result.payout,this.product,'payout') || result.payout.id.toLowerCase() !== id.toLowerCase()) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payout response');
     return result.payout;
   }
   async approvePayout(id: string, reason: string): Promise<Payout> {
     if (!reason.trim()) throw new Error('Approval reason is required');
     const result = await this.request<{ payout: Payout }>('POST', '/v1/payouts/' + encodeURIComponent(id) + '/approve', { reason });
-    if (!validTransaction(result.payout,this.product,'payout')) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payout response');
+    if (!validTransaction(result.payout,this.product,'payout') || result.payout.id.toLowerCase() !== id.toLowerCase()) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payout response');
     return result.payout;
   }
   async refreshPayout(id: string): Promise<Payout> {
     const result = await this.request<{ payout: Payout }>('POST', '/v1/payouts/' + encodeURIComponent(id) + '/refresh');
-    if (!validTransaction(result.payout,this.product,'payout')) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payout response');
+    if (!validTransaction(result.payout,this.product,'payout') || result.payout.id.toLowerCase() !== id.toLowerCase()) throw new TukuPayApiError(502,'INVALID_RESPONSE','Invalid payout response');
     return result.payout;
   }
   async getFinancialEvents(): Promise<{ delivery: 'at-least-once'; events: FinancialEvent[] }> {

@@ -63,6 +63,21 @@ const otherId = other.payload.payment.id;
 assert((await call('GET', `/v1/payments/${otherId}`, kela)).response.status === 403, 'cross-product read is denied');
 assert((await call('POST', `/v1/payments/${otherId}/refresh`, kela)).response.status === 403, 'cross-product refresh is denied');
 
+// Callback status is never authoritative. Duplicate hints cannot settle a pending payment.
+for (const [scenario, expected] of [['pending', 'PENDING'], ['rejected', 'FAILED']]) {
+  const input = { ...paymentBody, externalId: 'E2E-' + scenario + '-' + stamp, metadata: { simulatorScenario: scenario } };
+  const created = await call('POST', '/v1/payments', kela, input, input.externalId);
+  assert(created.response.ok, 'scenario creation failed: ' + scenario);
+  const { id, providerReference } = created.payload.payment;
+  assert(providerReference, 'missing simulator reference');
+  const hints = await Promise.all([0, 1].map(() => fetch(base + '/webhooks/mtn/UG/' + encodeURIComponent(providerReference), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'SUCCESSFUL' }),
+  })));
+  assert(hints.every(hint => hint.status === 202), 'callback hints should be accepted');
+  const refreshed = await call('POST', '/v1/payments/' + id + '/refresh', kela);
+  assert(refreshed.response.ok && refreshed.payload.payment.status === expected, 'callback must not override ' + scenario);
+}
+
 const delayedBody = {
   ...paymentBody,
   externalId: `E2E-DELAY-${stamp}`,
@@ -132,5 +147,5 @@ console.log(JSON.stringify({
   ok: true,
   paymentId,
   delayedId,
-  checks: ['scoped-auth', 'idempotency', 'collection-success', 'delayed-reconciliation', 'payout-scope-denial', 'ops-summary', 'ambiguous-write-reconciliation', 'payout-approval-and-idempotency'],
+  checks: ['duplicate-callbacks', 'pending-and-rejected', 'scoped-auth', 'idempotency', 'collection-success', 'delayed-reconciliation', 'payout-scope-denial', 'ops-summary', 'ambiguous-write-reconciliation', 'payout-approval-and-idempotency'],
 }));
